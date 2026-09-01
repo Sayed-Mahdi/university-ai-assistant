@@ -27,7 +27,30 @@ rag_pipeline = SemanticRAGPipeline(
     data_directory=data_directory,
     inference_client=inference_client,
 )
+def extract_source_url(source: str, chunk_text: str) -> str | None:
+    texts_to_search = [chunk_text]
 
+    source_file = data_directory / source
+
+    try:
+        if source_file.is_file():
+            texts_to_search.append(
+                source_file.read_text(encoding="utf-8")
+            )
+    except OSError:
+        pass
+
+    for text in texts_to_search:
+        for line in text.splitlines():
+            cleaned_line = line.strip()
+
+            if cleaned_line.lower().startswith("source:"):
+                url = cleaned_line.split(":", 1)[1].strip()
+
+                if url.startswith(("https://", "http://")):
+                    return url
+
+    return None
 
 @router.post("", response_model=ChatResponse)
 async def chat(
@@ -68,14 +91,18 @@ async def chat(
         ) from error
 
     citations = [
-        Citation(
+    Citation(
+        source=result.chunk.source,
+        url=extract_source_url(
             source=result.chunk.source,
-            chunk_id=result.chunk.chunk_id,
-            score=round(result.score, 6),
-            text=result.chunk.text,
-        )
-        for result in results
-    ]
+            chunk_text=result.chunk.text,
+        ),
+        chunk_id=result.chunk.chunk_id,
+        score=round(result.score, 6),
+        text=result.chunk.text,
+    )
+    for result in results
+]
 
     return ChatResponse(
         question=request.question,

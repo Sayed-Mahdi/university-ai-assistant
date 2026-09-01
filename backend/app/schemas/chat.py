@@ -8,6 +8,7 @@ class ChatRequest(BaseModel):
 
 class Citation(BaseModel):
     source: str
+    url: str | None = None
     chunk_id: str
     score: float
     text: str

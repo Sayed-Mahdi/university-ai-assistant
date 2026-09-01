@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 
 type Citation = {
   source: string;
+  url: string | null;
   chunk_id: string;
   score: number;
   text: string;
@@ -230,6 +231,18 @@ export default function Home() {
                         <p className="mt-3 whitespace-pre-wrap leading-6 text-slate-600">
                           {citation.text}
                         </p>
+
+                        {citation.url && (
+                          <a
+                            href={citation.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#FFCD00] px-4 py-2 font-bold text-[#004E42] transition hover:-translate-y-0.5 hover:shadow-md"
+                          >
+                            View official Clarkson page
+                            <span aria-hidden="true">↗</span>
+                          </a>
+                        )}
                       </details>
                     ))}
                   </div>
