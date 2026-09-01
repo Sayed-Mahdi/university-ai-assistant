@@ -29,6 +29,7 @@ export default function Home() {
   const [question, setQuestion] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
@@ -39,30 +40,33 @@ export default function Home() {
   async function askQuestion(value: string) {
     const text = value.trim();
 
-    if (!text || loading) return;
+    if (!text || loading) {
+      return;
+    }
 
     setMessages((current) => [
       ...current,
-      { role: "user", text },
+      {
+        role: "user",
+        text,
+      },
     ]);
+
     setQuestion("");
     setError("");
     setLoading(true);
 
     try {
-      const response = await fetch(
-        `${API_URL}/api/v1/chat`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            question: text,
-            top_k: 3,
-          }),
+      const response = await fetch(`${API_URL}/api/v1/chat`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
         },
-      );
+        body: JSON.stringify({
+          question: text,
+          top_k: 3,
+        }),
+      });
 
       if (!response.ok) {
         throw new Error(`Request failed: ${response.status}`);
@@ -95,17 +99,20 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-[#F7F6F0] text-slate-900">
       <div className="mx-auto flex min-h-screen max-w-[1600px]">
+        {/* Desktop sidebar */}
         <aside className="hidden w-80 flex-col bg-[#004E42] p-8 text-white lg:flex">
           <div>
             <div className="mb-8 flex items-center gap-4">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-[#FFCD00] bg-white/10 text-2xl font-black text-[#FFCD00] shadow-lg">
-                K
+              {/* Clarkson CU monogram */}
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-[#FFCD00] bg-white shadow-lg">
+                <span className="text-xl font-black italic tracking-[-0.08em] text-[#004E42]">
+                  CU
+                </span>
               </div>
 
               <div>
-                <h1 className="text-2xl font-bold">
-                  Knight Bot
-                </h1>
+                <h1 className="text-2xl font-bold">Knight Bot</h1>
+
                 <p className="text-sm text-white/60">
                   Clarkson University
                 </p>
@@ -122,8 +129,10 @@ export default function Home() {
               {suggestions.map((suggestion) => (
                 <button
                   key={suggestion}
+                  type="button"
                   onClick={() => void askQuestion(suggestion)}
-                  className="w-full rounded-xl border border-white/15 bg-white/5 p-4 text-left text-sm leading-5 text-white/80 transition hover:border-[#FFCD00]/70 hover:bg-white/10 hover:text-white"
+                  disabled={loading}
+                  className="w-full rounded-xl border border-white/15 bg-white/5 p-4 text-left text-sm leading-5 text-white/80 transition hover:border-[#FFCD00]/70 hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {suggestion}
                 </button>
@@ -136,6 +145,7 @@ export default function Home() {
               <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-[#FFCD00]" />
               GPU systems online
             </div>
+
             <p className="mt-2 text-xs leading-5 text-white/50">
               Qwen · CUDA · Semantic RAG
               <br />
@@ -144,23 +154,26 @@ export default function Home() {
           </div>
         </aside>
 
+        {/* Main content */}
         <section className="flex min-h-screen flex-1 flex-col">
           <header className="border-b border-[#004E42]/10 bg-white px-6 py-5 shadow-sm sm:px-10">
             <div className="mx-auto flex max-w-4xl items-center justify-between">
-              <div>
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#004E42] font-black text-[#FFCD00] lg:hidden">
-                    K
-                  </div>
+              <div className="flex items-center gap-3">
+                {/* Mobile Clarkson CU monogram */}
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-[#FFCD00] bg-[#004E42] lg:hidden">
+                  <span className="text-sm font-black italic tracking-[-0.08em] text-[#FFCD00]">
+                    CU
+                  </span>
+                </div>
 
-                  <div>
-                    <h2 className="text-xl font-bold text-[#004E42]">
-                      Knight Bot
-                    </h2>
-                    <p className="text-sm text-slate-500">
-                      Official-source Clarkson assistant
-                    </p>
-                  </div>
+                <div>
+                  <h2 className="text-xl font-bold text-[#004E42]">
+                    Knight Bot
+                  </h2>
+
+                  <p className="text-sm text-slate-500">
+                    Official-source Clarkson assistant
+                  </p>
                 </div>
               </div>
 
@@ -170,11 +183,12 @@ export default function Home() {
             </div>
           </header>
 
+          {/* Messages */}
           <div className="flex-1 overflow-y-auto px-4 py-8 sm:px-8">
             <div className="mx-auto max-w-4xl space-y-6">
               {messages.map((message, index) => (
                 <div
-                  key={index}
+                  key={`${message.role}-${index}`}
                   className={
                     message.role === "user"
                       ? "flex justify-end"
@@ -195,7 +209,9 @@ export default function Home() {
                       </div>
                     )}
 
-                    <p className="leading-7">{message.text}</p>
+                    <p className="whitespace-pre-wrap leading-7">
+                      {message.text}
+                    </p>
 
                     {message.citations?.map((citation) => (
                       <details
@@ -207,11 +223,11 @@ export default function Home() {
                           {citation.score.toFixed(3)}
                         </summary>
 
-                        <p className="mt-2 text-xs text-slate-500">
+                        <p className="mt-2 break-words text-xs text-slate-500">
                           {citation.source}
                         </p>
 
-                        <p className="mt-3 leading-6 text-slate-600">
+                        <p className="mt-3 whitespace-pre-wrap leading-6 text-slate-600">
                           {citation.text}
                         </p>
                       </details>
@@ -225,8 +241,11 @@ export default function Home() {
                   <div className="rounded-3xl rounded-bl-md border border-[#004E42]/10 bg-white px-6 py-5 shadow-sm">
                     <div className="flex items-center gap-3 text-[#004E42]">
                       <span className="h-2 w-2 animate-bounce rounded-full bg-[#FFCD00]" />
+
                       <span className="h-2 w-2 animate-bounce rounded-full bg-[#FFCD00] [animation-delay:150ms]" />
+
                       <span className="h-2 w-2 animate-bounce rounded-full bg-[#FFCD00] [animation-delay:300ms]" />
+
                       <span className="ml-2 text-sm">
                         Searching Clarkson sources…
                       </span>
@@ -243,6 +262,7 @@ export default function Home() {
             </div>
           </div>
 
+          {/* Question input */}
           <footer className="border-t border-[#004E42]/10 bg-white p-4 sm:p-6">
             <form
               onSubmit={submit}
@@ -255,7 +275,8 @@ export default function Home() {
                 }
                 placeholder="Ask Knight Bot about Clarkson…"
                 disabled={loading}
-                className="min-w-0 flex-1 rounded-2xl border-2 border-[#004E42]/15 bg-[#F7F6F0] px-5 py-4 outline-none transition placeholder:text-slate-400 focus:border-[#004E42]"
+                aria-label="Ask Knight Bot a question"
+                className="min-w-0 flex-1 rounded-2xl border-2 border-[#004E42]/15 bg-[#F7F6F0] px-5 py-4 outline-none transition placeholder:text-slate-400 focus:border-[#004E42] disabled:cursor-not-allowed disabled:opacity-60"
               />
 
               <button
@@ -263,12 +284,13 @@ export default function Home() {
                 disabled={loading || !question.trim()}
                 className="rounded-2xl bg-[#FFCD00] px-7 py-4 font-bold text-[#004E42] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                Ask
+                {loading ? "Wait" : "Ask"}
               </button>
             </form>
 
             <p className="mx-auto mt-3 max-w-4xl text-center text-xs text-slate-400">
-              Knight Bot can make mistakes. Verify important information using the cited Clarkson source.
+              Knight Bot can make mistakes. Verify important information
+              using the cited Clarkson source.
             </p>
           </footer>
         </section>
