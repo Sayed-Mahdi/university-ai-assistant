@@ -27,7 +27,12 @@ rag_pipeline = SemanticRAGPipeline(
     data_directory=data_directory,
     inference_client=inference_client,
 )
-def extract_source_url(source: str, chunk_text: str) -> str | None:
+
+
+def extract_source_url(
+    source: str,
+    chunk_text: str,
+) -> str | None:
     texts_to_search = [chunk_text]
 
     source_file = data_directory / source
@@ -52,10 +57,52 @@ def extract_source_url(source: str, chunk_text: str) -> str | None:
 
     return None
 
+
+def get_greeting_response(question: str) -> str | None:
+    cleaned_question = (
+        question.lower()
+        .strip()
+        .rstrip("!.,?")
+    )
+
+    greetings = {
+        "hi",
+        "hello",
+        "hey",
+        "hi there",
+        "hello there",
+        "hey there",
+        "good morning",
+        "good afternoon",
+        "good evening",
+    }
+
+    if cleaned_question in greetings:
+        return (
+            "Hello! I’m Knight Bot, Clarkson University’s grounded AI "
+            "assistant. You can ask me about admissions, application "
+            "requirements, tuition, financial aid, housing, or academic "
+            "programs."
+        )
+
+    return None
+
+
 @router.post("", response_model=ChatResponse)
 async def chat(
     request: ChatRequest,
 ) -> ChatResponse:
+    greeting_response = get_greeting_response(
+        request.question
+    )
+
+    if greeting_response:
+        return ChatResponse(
+            question=request.question,
+            answer=greeting_response,
+            citations=[],
+        )
+
     try:
         results = await rag_pipeline.retrieve(
             question=request.question,
@@ -91,18 +138,18 @@ async def chat(
         ) from error
 
     citations = [
-    Citation(
-        source=result.chunk.source,
-        url=extract_source_url(
+        Citation(
             source=result.chunk.source,
-            chunk_text=result.chunk.text,
-        ),
-        chunk_id=result.chunk.chunk_id,
-        score=round(result.score, 6),
-        text=result.chunk.text,
-    )
-    for result in results
-]
+            url=extract_source_url(
+                source=result.chunk.source,
+                chunk_text=result.chunk.text,
+            ),
+            chunk_id=result.chunk.chunk_id,
+            score=round(result.score, 6),
+            text=result.chunk.text,
+        )
+        for result in results
+    ]
 
     return ChatResponse(
         question=request.question,
