@@ -5,7 +5,7 @@ import httpx
 from fastapi import APIRouter, HTTPException
 
 from app.llm.client import InferenceClient
-from app.rag.pipeline import RAGPipeline
+from app.rag.semantic_pipeline import SemanticRAGPipeline
 from app.schemas.chat import ChatRequest, ChatResponse, Citation
 
 router = APIRouter(prefix="/chat", tags=["Chat"])
@@ -19,16 +19,30 @@ inference_url = os.getenv(
     "http://localhost:8001",
 )
 
-rag_pipeline = RAGPipeline(data_directory=data_directory)
-inference_client = InferenceClient(base_url=inference_url)
+inference_client = InferenceClient(
+    base_url=inference_url
+)
+
+rag_pipeline = SemanticRAGPipeline(
+    data_directory=data_directory,
+    inference_client=inference_client,
+)
 
 
 @router.post("", response_model=ChatResponse)
-async def chat(request: ChatRequest) -> ChatResponse:
-    results = rag_pipeline.retrieve(
-        question=request.question,
-        top_k=request.top_k,
-    )
+async def chat(
+    request: ChatRequest,
+) -> ChatResponse:
+    try:
+        results = await rag_pipeline.retrieve(
+            question=request.question,
+            top_k=request.top_k,
+        )
+    except httpx.HTTPError as error:
+        raise HTTPException(
+            status_code=503,
+            detail="Embedding service is unavailable",
+        ) from error
 
     if not results:
         return ChatResponse(
@@ -73,11 +87,16 @@ async def chat(request: ChatRequest) -> ChatResponse:
 @router.post("/reindex")
 async def reindex_documents() -> dict[str, int]:
     try:
-        chunk_count = rag_pipeline.ingest()
+        chunk_count = await rag_pipeline.ingest()
     except OSError as error:
         raise HTTPException(
             status_code=500,
             detail=f"Document ingestion failed: {error}",
+        ) from error
+    except httpx.HTTPError as error:
+        raise HTTPException(
+            status_code=503,
+            detail="Embedding service is unavailable",
         ) from error
 
     return {"indexed_chunks": chunk_count}

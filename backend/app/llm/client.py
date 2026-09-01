@@ -12,6 +12,23 @@ class InferenceClient:
         self.base_url = base_url.rstrip("/")
         self.timeout_seconds = timeout_seconds
 
+    async def embed_texts(
+        self,
+        texts: list[str],
+    ) -> list[list[float]]:
+        async with httpx.AsyncClient(
+            timeout=self.timeout_seconds
+        ) as client:
+            response = await client.post(
+                f"{self.base_url}/embed",
+                json={"texts": texts},
+            )
+
+            response.raise_for_status()
+            payload = response.json()
+
+        return payload["embeddings"]
+
     async def generate_answer(
         self,
         question: str,
