@@ -33,9 +33,26 @@ services:
       - huggingface-cache:/models/huggingface
     environment:
       MODEL_ID: Qwen/Qwen2.5-3B-Instruct
+      EMBEDDING_MODEL_ID: sentence-transformers/all-MiniLM-L6-v2
       HF_HOME: /models/huggingface
     gpus: all
     restart: unless-stopped
 
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: university-ai-frontend
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend:/app
+      - frontend-node-modules:/app/node_modules
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+    depends_on:
+      - backend
+
 volumes:
   huggingface-cache:
+  frontend-node-modules:
