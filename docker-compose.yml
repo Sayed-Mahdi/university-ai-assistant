@@ -1,0 +1,41 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: university-ai-backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend/app:/app/app
+      - ./data:/app/data
+    environment:
+      APP_ENV: development
+      DATA_DIR: /app/data
+      INFERENCE_URL: http://inference:8001
+    command:
+      - uvicorn
+      - app.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --reload
+
+  inference:
+    build:
+      context: ./inference
+      dockerfile: Dockerfile
+    container_name: university-ai-inference
+    ports:
+      - "8001:8001"
+    volumes:
+      - huggingface-cache:/models/huggingface
+    environment:
+      MODEL_ID: Qwen/Qwen2.5-3B-Instruct
+      HF_HOME: /models/huggingface
+    gpus: all
+    restart: unless-stopped
+
+volumes:
+  huggingface-cache:

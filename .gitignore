@@ -1,0 +1,43 @@
+# Environment variables
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Models and generated data
+inference/models/*
+!inference/models/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+*.faiss
+*.index
+*.bin
+*.safetensors
+
+# Profiling reports
+*.nsys-rep
+*.ncu-rep
+
+# Frontend
+node_modules/
+.next/
+out/
+
+# Java
+target/
+
+# IDE and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
