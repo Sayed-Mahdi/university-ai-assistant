@@ -1,8 +1,36 @@
+import re
 from pathlib import Path
 
 from app.llm.client import InferenceClient
 from app.rag.chunker import TextChunk, chunk_text
 from app.rag.retriever import SearchResult
+
+
+STOP_WORDS = {
+    "a",
+    "an",
+    "and",
+    "are",
+    "at",
+    "be",
+    "for",
+    "from",
+    "how",
+    "in",
+    "is",
+    "it",
+    "of",
+    "on",
+    "the",
+    "there",
+    "to",
+    "what",
+    "when",
+    "where",
+    "which",
+    "who",
+    "with",
+}
 
 
 def cosine_similarity(
@@ -13,6 +41,81 @@ def cosine_similarity(
         left * right
         for left, right in zip(first, second)
     )
+
+
+def tokenize(text: str) -> list[str]:
+    return [
+        token
+        for token in re.findall(
+            r"[a-z0-9]+",
+            text.lower(),
+        )
+        if token not in STOP_WORDS
+        and len(token) > 1
+    ]
+
+
+def lexical_relevance(
+    question: str,
+    chunk: TextChunk,
+) -> float:
+    query_tokens = tokenize(question)
+
+    if not query_tokens:
+        return 0.0
+
+    query_token_set = set(query_tokens)
+
+    chunk_text = (
+        f"{chunk.source} {chunk.text}"
+    ).lower()
+
+    chunk_token_set = set(
+        tokenize(chunk_text)
+    )
+
+    token_overlap = (
+        len(query_token_set & chunk_token_set)
+        / len(query_token_set)
+    )
+
+    source_tokens = set(
+        tokenize(chunk.source)
+    )
+
+    source_overlap = (
+        len(query_token_set & source_tokens)
+        / len(query_token_set)
+    )
+
+    query_phrases = [
+        f"{query_tokens[index]} "
+        f"{query_tokens[index + 1]}"
+        for index in range(
+            len(query_tokens) - 1
+        )
+    ]
+
+    if query_phrases:
+        matching_phrases = sum(
+            phrase in chunk_text
+            for phrase in query_phrases
+        )
+
+        phrase_overlap = (
+            matching_phrases
+            / len(query_phrases)
+        )
+    else:
+        phrase_overlap = 0.0
+
+    score = (
+        0.55 * token_overlap
+        + 0.30 * phrase_overlap
+        + 0.15 * source_overlap
+    )
+
+    return min(score, 1.0)
 
 
 class SemanticRAGPipeline:
@@ -73,7 +176,9 @@ class SemanticRAGPipeline:
                 )
             )
 
-            self.embeddings.extend(batch_embeddings)
+            self.embeddings.extend(
+                batch_embeddings
+            )
 
         return len(self.chunks)
 
@@ -102,16 +207,26 @@ class SemanticRAGPipeline:
             self.chunks,
             self.embeddings,
         ):
-            score = cosine_similarity(
+            semantic_score = cosine_similarity(
                 query_embedding,
                 embedding,
             )
 
-            if score >= minimum_score:
+            keyword_score = lexical_relevance(
+                question,
+                chunk,
+            )
+
+            hybrid_score = (
+                0.65 * semantic_score
+                + 0.35 * keyword_score
+            )
+
+            if hybrid_score >= minimum_score:
                 results.append(
                     SearchResult(
                         chunk=chunk,
-                        score=score,
+                        score=hybrid_score,
                     )
                 )
 

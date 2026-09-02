@@ -2,7 +2,7 @@
 
 Source: https://gradapp.clarkson.edu/apply/
 
-Retrieved: 2026-09-01T22:41:15.412826+00:00
+Retrieved: 2026-09-01T23:48:37.237523+00:00
 
 University: Clarkson University
 

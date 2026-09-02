@@ -9,6 +9,28 @@ class TextChunk:
     position: int
 
 
+def extract_document_title(
+    text: str,
+    source: str,
+) -> str:
+    for line in text.splitlines():
+        cleaned_line = line.strip()
+
+        if cleaned_line.startswith("# "):
+            return cleaned_line[2:].strip()
+
+    filename = source.rsplit("/", 1)[-1]
+
+    return (
+        filename
+        .removesuffix(".md")
+        .removesuffix(".txt")
+        .replace("-", " ")
+        .replace("_", " ")
+        .title()
+    )
+
+
 def chunk_text(
     text: str,
     source: str,
@@ -16,32 +38,57 @@ def chunk_text(
     overlap: int = 40,
 ) -> list[TextChunk]:
     if chunk_size <= 0:
-        raise ValueError("chunk_size must be greater than zero")
+        raise ValueError(
+            "chunk_size must be greater than zero"
+        )
 
     if overlap < 0:
-        raise ValueError("overlap cannot be negative")
+        raise ValueError(
+            "overlap cannot be negative"
+        )
 
     if overlap >= chunk_size:
-        raise ValueError("overlap must be smaller than chunk_size")
+        raise ValueError(
+            "overlap must be smaller than chunk_size"
+        )
 
     words = text.split()
 
     if not words:
         return []
 
+    document_title = extract_document_title(
+        text=text,
+        source=source,
+    )
+
+    context_prefix = (
+        f"Document title: {document_title}. "
+        f"Document source: {source}. "
+    )
+
     chunks: list[TextChunk] = []
     start = 0
     position = 0
 
     while start < len(words):
-        end = min(start + chunk_size, len(words))
+        end = min(
+            start + chunk_size,
+            len(words),
+        )
+
         chunk_words = words[start:end]
         chunk_content = " ".join(chunk_words)
+
+        contextual_content = (
+            f"{context_prefix}"
+            f"{chunk_content}"
+        )
 
         chunks.append(
             TextChunk(
                 chunk_id=f"{source}-{position}",
-                text=chunk_content,
+                text=contextual_content,
                 source=source,
                 position=position,
             )

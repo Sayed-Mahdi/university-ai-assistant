@@ -5,6 +5,7 @@ import httpx
 from fastapi import APIRouter, HTTPException
 
 from app.llm.client import InferenceClient
+from app.rag.live_fetcher import fetch_live_clarkson_page
 from app.rag.semantic_pipeline import SemanticRAGPipeline
 from app.schemas.chat import ChatRequest, ChatResponse, Citation
 
@@ -124,11 +125,34 @@ async def chat(
             citations=[],
         )
 
+    context_overrides: dict[str, str] = {}
+
+    top_result = results[0]
+
+    top_source_url = extract_source_url(
+        source=top_result.chunk.source,
+        chunk_text=top_result.chunk.text,
+    )
+
+    if top_source_url:
+        try:
+            live_page = await fetch_live_clarkson_page(
+                top_source_url
+            )
+
+            context_overrides[
+                top_result.chunk.source
+            ] = live_page.text
+        except (httpx.HTTPError, ValueError):
+            # Continue with the stored copy if live fetching fails.
+            pass
+
     try:
         generated_answer = (
             await inference_client.generate_answer(
                 question=request.question,
                 results=results,
+                context_overrides=context_overrides,
             )
         )
     except httpx.HTTPError as error:

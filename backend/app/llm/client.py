@@ -3,6 +3,9 @@ import httpx
 from app.rag.retriever import SearchResult
 
 
+MAX_CONTEXT_CHARACTERS = 8000
+
+
 class InferenceClient:
     def __init__(
         self,
@@ -33,23 +36,60 @@ class InferenceClient:
         self,
         question: str,
         results: list[SearchResult],
+        context_overrides: dict[str, str] | None = None,
     ) -> str:
-        context_parts = []
+        context_overrides = context_overrides or {}
+        context_parts: list[str] = []
+
+        result_count = max(len(results), 1)
+
+        per_source_limit = (
+            MAX_CONTEXT_CHARACTERS // result_count
+        ) - 150
 
         for index, result in enumerate(results, start=1):
+            source = result.chunk.source
+            stored_passage = result.chunk.text
+
+            live_page_text = context_overrides.get(source)
+
+            if live_page_text:
+                context_text = (
+                    "Most relevant retrieved passage:\n"
+                    f"{stored_passage}\n\n"
+                    "Additional current text from the live page:\n"
+                    f"{live_page_text}"
+                )
+            else:
+                context_text = stored_passage
+
+            context_text = context_text[:per_source_limit]
+
             context_parts.append(
-                f"[Source {index}: {result.chunk.source}]\n"
-                f"{result.chunk.text}"
+                f"[Source {index}: {source}]\n"
+                f"{context_text}"
             )
 
         context = "\n\n".join(context_parts)
+        context = context[:MAX_CONTEXT_CHARACTERS]
 
         prompt = (
+            "You are Knight Bot, a helpful Clarkson University "
+            "information assistant.\n\n"
             f"Context:\n{context}\n\n"
             f"Question: {question}\n\n"
-            "Give a concise and accurate answer using only the "
-            "context. Do not invent information. If the answer is "
-            "not in the context, say that you do not know."
+            "Answer the user's actual intent using only the supplied "
+            "Clarkson context. Understand paraphrases, spelling "
+            "mistakes and common synonyms. For example, dining "
+            "facilities may be relevant to a question about food "
+            "courts. Do not require the user's exact wording to appear "
+            "in the source. Combine relevant details from all sources. "
+            "If the context only partially answers the question, give "
+            "the supported information and clearly explain what detail "
+            "is unavailable. Say that you do not know only when none "
+            "of the supplied sources contain relevant information. "
+            "Never invent names, dates, prices, requirements or other "
+            "facts. Keep the answer clear, natural and concise."
         )
 
         async with httpx.AsyncClient(
@@ -59,7 +99,7 @@ class InferenceClient:
                 f"{self.base_url}/generate",
                 json={
                     "prompt": prompt,
-                    "max_new_tokens": 150,
+                    "max_new_tokens": 220,
                     "temperature": 0.0,
                 },
             )
