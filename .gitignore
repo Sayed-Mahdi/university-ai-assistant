@@ -24,7 +24,11 @@ data/processed/*
 # Profiling reports
 *.nsys-rep
 *.ncu-rep
-
+# Profiling reports
+profiles/
+*.nsys-rep
+*.ncu-rep
+*.sqlite
 # Frontend
 node_modules/
 .next/
