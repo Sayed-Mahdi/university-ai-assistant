@@ -30,6 +30,34 @@ def extract_document_title(
         .title()
     )
 
+def clean_scraped_text(text: str) -> str:
+    cleaned_lines: list[str] = []
+
+    for line in text.splitlines():
+        stripped = line.strip()
+
+        if stripped.startswith("Source:"):
+            continue
+
+        if stripped.startswith("Retrieved:"):
+            continue
+
+        if stripped.startswith("University:"):
+            continue
+
+        if stripped.lower() == "home":
+            continue
+
+        if stripped == ">":
+            continue
+
+        if stripped == "-":
+            continue
+
+        cleaned_lines.append(line)
+
+    return "\n".join(cleaned_lines).strip()
+
 
 def chunk_text(
     text: str,
@@ -52,11 +80,11 @@ def chunk_text(
             "overlap must be smaller than chunk_size"
         )
 
-    words = text.split()
+    cleaned_text = clean_scraped_text(text)
+    words = cleaned_text.split()    
 
     if not words:
         return []
-
     document_title = extract_document_title(
         text=text,
         source=source,
