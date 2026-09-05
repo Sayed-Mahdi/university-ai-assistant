@@ -16,8 +16,7 @@ type Message = {
   citations?: Citation[];
 };
 
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+const API_URL = "";
 
 const suggestions = [
   "Does Clarkson have a graduate application deadline?",
