@@ -105,8 +105,15 @@ async def chat(
         )
 
     try:
-        results = await rag_pipeline.retrieve(
+        retrieval_question = await inference_client.rewrite_question(
             question=request.question,
+            history=request.history,
+        )
+
+        print(f"RETRIEVAL QUESTION: {retrieval_question}")
+
+        results = await rag_pipeline.retrieve(
+            question=retrieval_question,
             top_k=request.top_k,
         )
     except httpx.HTTPError as error:

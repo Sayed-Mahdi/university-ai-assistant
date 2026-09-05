@@ -1,3 +1,4 @@
+import hashlib
 import re
 import time
 from collections import deque
@@ -11,6 +12,7 @@ from bs4 import BeautifulSoup
 
 
 SEED_URLS = [
+    "https://www.clarkson.edu/people/sumona-mondal",
     "https://www.clarkson.edu/academics",
     "https://www.clarkson.edu/academics/majors-minors",
     "https://www.clarkson.edu/academics/graduate/programs",
@@ -30,10 +32,10 @@ SEED_URLS = [
     "https://directories.clarkson.edu/online-course-catalog/course-schedule.php",
 ]
 
-OUTPUT_DIRECTORY = Path("data/raw/clarkson")
+OUTPUT_DIRECTORY = Path("data/raw/clarkson_1000_test")
 
-MAX_PAGES = 250
-MAX_DEPTH = 3
+MAX_PAGES = 1000
+MAX_DEPTH = 5
 REQUEST_DELAY_SECONDS = 0.4
 MAX_PAGE_BYTES = 2_000_000
 USER_AGENT = "KnightBotCrawler/0.1"
@@ -58,6 +60,7 @@ ALLOWED_PATH_PREFIXES = (
     "/student-life",
     "/about",
     "/majors-minors",
+    "/people",
 )
 
 SKIP_PATH_PARTS = (
@@ -112,6 +115,9 @@ def canonicalize_url(url: str) -> str | None:
     parsed = urlparse(url)
 
     hostname = (parsed.hostname or "").lower()
+
+    if hostname == "clarkson.edu":
+        hostname = "www.clarkson.edu"
 
     if parsed.scheme not in {"http", "https"}:
         return None
@@ -192,7 +198,11 @@ def make_filename(url: str) -> str:
 
         slug = f"{hostname_slug}-{slug}"
 
-    return f"{slug}.md"
+    url_hash = hashlib.sha256(
+        url.encode("utf-8")
+    ).hexdigest()[:10]
+
+    return f"{slug}-{url_hash}.md"
 
 
 def clean_lines(text: str) -> str:

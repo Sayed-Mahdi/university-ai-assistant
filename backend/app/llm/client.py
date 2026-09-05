@@ -32,6 +32,53 @@ class InferenceClient:
 
         return payload["embeddings"]
 
+    async def rewrite_question(
+        self,
+        question: str,
+        history: list,
+    ) -> str:
+        if not history:
+            return question
+
+        recent_history = history[-10:]
+
+        conversation = "\n".join(
+            f"{message.role}: {message.text}"
+            for message in recent_history
+        )
+
+        prompt = (
+            "Rewrite the user's latest question as a standalone search "
+            "query using the conversation history. Resolve pronouns such "
+            "as he, she, they, it, that program, or that place to the "
+            "specific person, organization, program, or topic being "
+            "discussed. Preserve the user's intent. Do not answer the "
+            "question and do not add facts that are not in the "
+            "conversation. Return only the rewritten question.\n\n"
+            f"Conversation:\n{conversation}\n\n"
+            f"Latest question: {question}\n\n"
+            "Standalone question:"
+        )
+
+        async with httpx.AsyncClient(
+            timeout=self.timeout_seconds
+        ) as client:
+            response = await client.post(
+                f"{self.base_url}/generate",
+                json={
+                    "prompt": prompt,
+                    "max_new_tokens": 80,
+                    "temperature": 0.0,
+                },
+            )
+
+            response.raise_for_status()
+            payload = response.json()
+
+        rewritten = payload["text"].strip()
+
+        return rewritten or question
+
     async def generate_answer(
         self,
         question: str,
